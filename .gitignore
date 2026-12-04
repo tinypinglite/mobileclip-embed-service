@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+runtime-cache/
+runtime-cache-*/
+model-bundles/
+.model-release/
+src/mobileclip_embed/_webp_decode.so
+src/mobileclip_embed/_jpeg_decode.so

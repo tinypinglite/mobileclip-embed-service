@@ -1,0 +1,45 @@
+services:
+  embed-cpu:
+    profiles: ["cpu"]
+    image: tinyping/mobileclip-embed-service:cpu
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      CPU_CONCURRENCY: "${CPU_CONCURRENCY:-1}"
+      CPU_INFERENCE_THREADS: "${CPU_INFERENCE_THREADS:-1}"
+      IDLE_UNLOAD_SECONDS: "${IDLE_UNLOAD_SECONDS:-300}"
+    networks:
+      default:
+        aliases: ["mobileclip-embed"]
+
+  embed-intel:
+    profiles: ["intel"]
+    image: tinyping/mobileclip-embed-service:intel
+    restart: unless-stopped
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${RENDER_GID:-0}"
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      CPU_CONCURRENCY: "${CPU_CONCURRENCY:-1}"
+      IDLE_UNLOAD_SECONDS: "${IDLE_UNLOAD_SECONDS:-300}"
+    networks:
+      default:
+        aliases: ["mobileclip-embed"]
+
+  embed-cuda:
+    profiles: ["cuda"]
+    image: tinyping/mobileclip-embed-service:cuda
+    restart: unless-stopped
+    gpus: all
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      CPU_CONCURRENCY: "${CPU_CONCURRENCY:-1}"
+      IDLE_UNLOAD_SECONDS: "${IDLE_UNLOAD_SECONDS:-300}"
+    networks:
+      default:
+        aliases: ["mobileclip-embed"]
