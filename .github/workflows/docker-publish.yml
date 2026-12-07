@@ -19,7 +19,7 @@ concurrency:
 
 env:
   IMAGE_NAME: tinyping/mobileclip-embed-service
-  MODEL_RELEASE_TAG: mobileclip2-s0-v1
+  MODEL_RELEASE_TAG: mobileclip2-s0-joytag768-v1
 
 jobs:
   publish:
@@ -66,9 +66,9 @@ jobs:
           mkdir -p .model-release
           gh release download "${MODEL_RELEASE_TAG}" \
             --repo "${GITHUB_REPOSITORY}" \
-            --pattern 'mobileclip2-s0-v1-onnx-fp32.tar.zst' \
+            --pattern "${MODEL_RELEASE_TAG}-onnx-fp32.tar.zst" \
             --dir .model-release
-          test -f .model-release/mobileclip2-s0-v1-onnx-fp32.tar.zst
+          test -f ".model-release/${MODEL_RELEASE_TAG}-onnx-fp32.tar.zst"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -87,7 +87,7 @@ jobs:
           set -euo pipefail
           rm -rf model-bundles/active
           mkdir -p model-bundles/active
-          tar --zstd -xf .model-release/mobileclip2-s0-v1-onnx-fp32.tar.zst \
+          tar --zstd -xf ".model-release/${MODEL_RELEASE_TAG}-onnx-fp32.tar.zst" \
             -C model-bundles/active
           chmod -R u+rwX,go+rX model-bundles/active
 
@@ -144,16 +144,16 @@ jobs:
           mkdir -p .model-release
           gh release download "${MODEL_RELEASE_TAG}" \
             --repo "${GITHUB_REPOSITORY}" \
-            --pattern 'mobileclip2-s0-v1-openvino-fp16.tar.zst' \
+            --pattern "${MODEL_RELEASE_TAG}-openvino-fp16.tar.zst" \
             --dir .model-release
-          test -f .model-release/mobileclip2-s0-v1-openvino-fp16.tar.zst
+          test -f ".model-release/${MODEL_RELEASE_TAG}-openvino-fp16.tar.zst"
 
       - name: Prepare OpenVINO model bundle
         run: |
           set -euo pipefail
           rm -rf model-bundles/active
           mkdir -p model-bundles/active
-          tar --zstd -xf .model-release/mobileclip2-s0-v1-openvino-fp16.tar.zst \
+          tar --zstd -xf ".model-release/${MODEL_RELEASE_TAG}-openvino-fp16.tar.zst" \
             -C model-bundles/active
           chmod -R u+rwX,go+rX model-bundles/active
 

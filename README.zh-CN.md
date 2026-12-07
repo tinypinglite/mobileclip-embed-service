@@ -2,13 +2,13 @@
 
 简体中文 | [English](./README.md)
 
-为 SakuraMedia 以图搜图提供轻量化的 Apple MobileCLIP2-S0 图像向量服务。镜像内已包含预先导出的模型和运行时：启动时不下载模型、不挂载模型目录，也不包含 PyTorch。
+为 SakuraMedia 以图搜图提供轻量化的 JoyTag 蒸馏版 Apple MobileCLIP2-S0 图像向量服务。镜像内已包含预先导出的模型和运行时：启动时不下载模型、不挂载模型目录，也不包含 PyTorch。
 
-服务固定使用 `mobileclip2-s0-v1` 向量空间，返回 L2 归一化的 512 维向量。请勿试图替换模型文件；更换模型或向量空间后，SakuraMedia 中已有的图片搜索索引不能继续混用。
+服务固定使用 `mobileclip2-s0-joytag768-v1` 向量空间，返回 L2 归一化的 768 维向量。请勿试图替换模型文件；更换模型或向量空间后，SakuraMedia 中已有的图片搜索索引不能继续混用。
 
 本服务仅提供图像向量（无文本塔）。为兼容既有 SakuraMedia 客户端，`GET /v1/embedding-space` 仍上报 `["image", "text"]`，`POST /v1/embed/texts` 返回 HTTP 503。
 
-图片接口接受静态 WebP 与 JPEG（`.jpg`/`.jpeg`），按文件内容识别，不依赖上传文件名。服务默认允许最高 4000 万像素的源图片（渐进式 JPEG 额外限制为 1000 万像素、32 个扫描）。WebP 通过 libwebp 原生中心裁方并缩放到 256×256 RGB，JPEG 通过 libjpeg-turbo 按 DCT 降采样到最多 100 万像素后再中心裁方并缩放到 256×256，最后映射到 `[0, 1]` 浮点张量，与 MobileCLIP2-S0 官方预处理保持一致。
+图片接口接受静态 WebP 与 JPEG（`.jpg`/`.jpeg`），按文件内容识别，不依赖上传文件名。服务默认允许最高 4000 万像素的源图片（渐进式 JPEG 额外限制为 1000 万像素、32 个扫描）。WebP 通过 libwebp 原生等比缩放到 256 内并居中白边补方，JPEG 通过 libjpeg-turbo 按 DCT 降采样到最多 100 万像素后再双三次等比缩放到 256 内并居中白边补方，最后映射到 `[0, 1]` 浮点张量，与蒸馏训练预处理保持一致。
 
 ## 环境变量
 

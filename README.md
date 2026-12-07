@@ -2,13 +2,13 @@
 
 [简体中文](./README.zh-CN.md) | English
 
-Provides lightweight Apple MobileCLIP2-S0 image embeddings for SakuraMedia image search. The image bundles pre-exported models and runtimes: it does not download models at startup, mount a model directory, or include PyTorch.
+Provides lightweight JoyTag-distilled Apple MobileCLIP2-S0 image embeddings for SakuraMedia image search. The image bundles pre-exported models and runtimes: it does not download models at startup, mount a model directory, or include PyTorch.
 
-The service is fixed to the `mobileclip2-s0-v1` embedding space and returns L2-normalized 512-dimensional vectors. Do not try to replace the model files. After changing the model or embedding space, existing image search indexes in SakuraMedia cannot be mixed with the new embeddings.
+The service is fixed to the `mobileclip2-s0-joytag768-v1` embedding space and returns L2-normalized 768-dimensional vectors. Do not try to replace the model files. After changing the model or embedding space, existing image search indexes in SakuraMedia cannot be mixed with the new embeddings.
 
 This service provides image embeddings only (no text tower). To stay compatible with existing SakuraMedia clients, `GET /v1/embedding-space` continues to report `["image", "text"]`, while `POST /v1/embed/texts` returns HTTP 503.
 
-The image endpoint accepts static WebP and JPEG (`.jpg`/`.jpeg`) and detects the format from file contents rather than the uploaded filename. By default, the service accepts source images up to 40 megapixels (progressive JPEG is bounded to 10 megapixels and 32 scans). Both WebP and JPEG are center-cropped to a square and resized to 256×256 RGB with bounded memory, then scaled to `[0, 1]` float32 tensors matching MobileCLIP2-S0 preprocessing.
+The image endpoint accepts static WebP and JPEG (`.jpg`/`.jpeg`) and detects the format from file contents rather than the uploaded filename. By default, the service accepts source images up to 40 megapixels (progressive JPEG is bounded to 10 megapixels and 32 scans). Both WebP and JPEG are resized proportionally to fit inside 256×256 with bounded memory and centered on a white 256×256 square canvas, then scaled to `[0, 1]` float32 tensors matching distilled MobileCLIP2-S0 preprocessing.
 
 ## Environment variables
 

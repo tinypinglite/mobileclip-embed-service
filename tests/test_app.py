@@ -14,13 +14,13 @@ class _FakeService:
         self.closed = False
 
     def probe_dimension(self) -> int:
-        return 512
+        return 768
 
     def embed_images(self, payloads: list[bytes]) -> np.ndarray:
         for payload in payloads:
             if payload == b"bad":
                 raise InputError("仅支持静态 WebP 与 JPEG 图片")
-        return np.full((len(payloads), 512), 0.25, dtype=np.float32)
+        return np.full((len(payloads), 768), 0.25, dtype=np.float32)
 
     def close(self) -> None:
         self.closed = True
@@ -42,7 +42,7 @@ def test_http_endpoints_contract(monkeypatch: pytest.MonkeyPatch) -> None:
         assert space.status_code == 200
         assert space.json() == {
             "space_id": EMBEDDING_SPACE_ID,
-            "dimension": 512,
+            "dimension": 768,
             "modalities": ["image", "text"],
         }
 
@@ -55,9 +55,9 @@ def test_http_endpoints_contract(monkeypatch: pytest.MonkeyPatch) -> None:
         )
         assert embed.status_code == 200
         body = embed.json()
-        assert body["dimension"] == 512
+        assert body["dimension"] == 768
         assert len(body["vectors"]) == 2
-        assert len(body["vectors"][0]) == 512
+        assert len(body["vectors"][0]) == 768
 
         bad = client.post(
             "/v1/embed/images",

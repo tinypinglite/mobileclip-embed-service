@@ -36,17 +36,6 @@ class _ConcurrentWorker:
         return np.zeros((len(pixels), 1), dtype=np.float32)
 
 
-def _make_center_framed_image(width: int, height: int) -> Image.Image:
-    """构造外侧红色、中心最大内接正方形为绿色的测试图，用于验证中心裁方。"""
-    canvas = np.zeros((height, width, 3), dtype=np.uint8)
-    canvas[:, :] = [230, 20, 20]
-    side = min(width, height)
-    left = (width - side) // 2
-    top = (height - side) // 2
-    canvas[top : top + side, left : left + side] = [20, 210, 40]
-    return Image.fromarray(canvas)
-
-
 @pytest.mark.parametrize("backend_type", [OnnxBackend, OpenVinoBackend])
 def test_prepare_image_rescales_to_unit_range_nchw_float32(backend_type: type) -> None:
     image = np.full((MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE, 3), [12, 128, 243], dtype=np.uint8)
@@ -268,39 +257,61 @@ def test_decode_image_rejects_animated_webp() -> None:
 
 
 @pytest.mark.parametrize("lossless", [False, True])
-@pytest.mark.parametrize("size", [(800, 200), (200, 800), (801, 201), (201, 801)])
-def test_decode_image_center_crops_webp_to_square(
-    lossless: bool, size: tuple[int, int]
-) -> None:
-    payload = BytesIO()
-    _make_center_framed_image(*size).save(payload, format="WEBP", lossless=lossless)
+def test_decode_image_pads_wide_and_tall_webp_with_white(lossless: bool) -> None:
+    # 宽图应上下留白，中心保持原图颜色。
+    wide_payload = BytesIO()
+    Image.new("RGB", (800, 200), (20, 120, 220)).save(
+        wide_payload, format="WEBP", lossless=lossless
+    )
+    wide = _decode_image(wide_payload.getvalue(), max_pixels=160_000)
+    assert wide.shape == (MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE, 3)
+    np.testing.assert_allclose(wide[128, 128], [20, 120, 220], atol=6)
+    np.testing.assert_array_equal(wide[10, 128], [255, 255, 255])
+    np.testing.assert_array_equal(wide[245, 128], [255, 255, 255])
 
-    image = _decode_image(payload.getvalue(), max_pixels=400_000)
-
-    assert image.shape == (MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE, 3)
-    # 中心与四角内侧均应来自中心绿色正方形，而非外侧红边。
-    for y, x in ((128, 128), (16, 16), (240, 240)):
-        np.testing.assert_allclose(image[y, x], [20, 210, 40], atol=12)
+    # 竖图应左右留白，中心保持原图颜色。
+    tall_payload = BytesIO()
+    Image.new("RGB", (200, 800), (20, 120, 220)).save(
+        tall_payload, format="WEBP", lossless=lossless
+    )
+    tall = _decode_image(tall_payload.getvalue(), max_pixels=160_000)
+    assert tall.shape == (MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE, 3)
+    np.testing.assert_allclose(tall[128, 128], [20, 120, 220], atol=6)
+    np.testing.assert_array_equal(tall[128, 10], [255, 255, 255])
+    np.testing.assert_array_equal(tall[128, 245], [255, 255, 255])
 
 
 @pytest.mark.parametrize("progressive", [False, True])
-@pytest.mark.parametrize("size", [(800, 200), (200, 800)])
-def test_decode_image_center_crops_jpeg(
-    progressive: bool, size: tuple[int, int]
-) -> None:
-    payload = BytesIO()
-    _make_center_framed_image(*size).save(
-        payload,
-        format="JPEG",
-        progressive=progressive,
-        quality=95,
+def test_decode_image_pads_wide_and_tall_jpeg_with_white(progressive: bool) -> None:
+    wide_payload = BytesIO()
+    Image.new("RGB", (800, 200), (20, 120, 220)).save(
+        wide_payload, format="JPEG", progressive=progressive, quality=95
     )
+    wide = _decode_image(wide_payload.getvalue(), max_pixels=160_000)
+    assert wide.shape == (MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE, 3)
+    np.testing.assert_allclose(wide[128, 128], [20, 120, 220], atol=6)
+    np.testing.assert_array_equal(wide[10, 128], [255, 255, 255])
+    np.testing.assert_array_equal(wide[245, 128], [255, 255, 255])
 
-    image = _decode_image(payload.getvalue(), max_pixels=400_000)
+    tall_payload = BytesIO()
+    Image.new("RGB", (200, 800), (20, 120, 220)).save(
+        tall_payload, format="JPEG", progressive=progressive, quality=95
+    )
+    tall = _decode_image(tall_payload.getvalue(), max_pixels=160_000)
+    assert tall.shape == (MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE, 3)
+    np.testing.assert_allclose(tall[128, 128], [20, 120, 220], atol=6)
+    np.testing.assert_array_equal(tall[128, 10], [255, 255, 255])
+    np.testing.assert_array_equal(tall[128, 245], [255, 255, 255])
 
-    assert image.shape == (MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE, 3)
-    for y, x in ((128, 128), (16, 16), (240, 240)):
-        np.testing.assert_allclose(image[y, x], [20, 210, 40], atol=12)
+
+def test_decode_image_keeps_square_images_without_white_borders() -> None:
+    for fmt in ("WEBP", "JPEG"):
+        payload = BytesIO()
+        Image.new("RGB", (400, 400), (20, 120, 220)).save(payload, format=fmt)
+        image = _decode_image(payload.getvalue(), max_pixels=160_000)
+        assert image.shape == (MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE, 3)
+        np.testing.assert_allclose(image[0, 0], [20, 120, 220], atol=6)
+        np.testing.assert_allclose(image[255, 255], [20, 120, 220], atol=6)
 
 
 def test_decode_image_bounds_jpeg_intermediate(
@@ -412,9 +423,9 @@ def test_dimension_probe_uses_model_image_size() -> None:
             return np.zeros((1, 3, MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE), dtype=np.float32)
 
         def embed_images(self, pixels: list[np.ndarray]) -> np.ndarray:
-            return np.zeros((len(pixels), 512), dtype=np.float32)
+            return np.zeros((len(pixels), 768), dtype=np.float32)
 
-    assert probe_backend_dimension(ProbeBackend()) == 512
+    assert probe_backend_dimension(ProbeBackend()) == 768
     assert prepared_shapes == [(MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE, 3)]
 
 
@@ -425,6 +436,6 @@ def test_service_probe_dimension_returns_cached_value_without_waking_worker() ->
 
     service = object.__new__(EmbeddingService)
     service._worker = FailingWorker()
-    service._dimension = 512
+    service._dimension = 768
 
-    assert service.probe_dimension() == 512
+    assert service.probe_dimension() == 768

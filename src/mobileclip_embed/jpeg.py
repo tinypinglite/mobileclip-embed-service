@@ -1,4 +1,4 @@
-"""JPEG 的原生有界 DCT 降采样与中心裁方解码。"""
+"""JPEG 的原生有界 DCT 降采样与白边补方解码。"""
 
 from __future__ import annotations
 
@@ -51,8 +51,14 @@ _library.sakura_jpeg_decode_rgb_scaled.argtypes = [
 _library.sakura_jpeg_decode_rgb_scaled.restype = ctypes.c_int
 
 
-def decode_jpeg_rgb_center_crop(
-    payload: bytes, max_pixels: int, width: int, height: int
+def _fit_square_size(width: int, height: int, target_size: int) -> tuple[int, int]:
+    if width >= height:
+        return target_size, max(1, min(target_size, round(height * target_size / width)))
+    return max(1, min(target_size, round(width * target_size / height))), target_size
+
+
+def decode_jpeg_rgb_pad_square(
+    payload: bytes, max_pixels: int, size: int
 ) -> np.ndarray:
     if len(payload) < 2 or payload[:2] != b"\xff\xd8":
         raise JPEGDecodeError("仅支持 JPEG 格式图片")
@@ -104,13 +110,15 @@ def decode_jpeg_rgb_center_crop(
         raise JPEGDecodeError("无效或无法读取的 JPEG 图片")
 
     image = Image.fromarray(pixels)
-    cur_w, cur_h = image.size
-    # 先中心裁方再缩放，既与 MobileCLIP2-S0 预处理一致，也避免极端细长图产生超大中间图。
-    if cur_w != cur_h:
-        side = min(cur_w, cur_h)
-        left = (cur_w - side) // 2
-        top = (cur_h - side) // 2
-        image = image.crop((left, top, left + side, top + side))
-    if image.size != (width, height):
-        image = image.resize((width, height), Image.Resampling.BILINEAR)
-    return np.asarray(image, dtype=np.uint8)
+    scaled_w, scaled_h = _fit_square_size(*image.size, size)
+    if image.size != (scaled_w, scaled_h):
+        image = image.resize((scaled_w, scaled_h), Image.Resampling.BICUBIC)
+    if scaled_w == size and scaled_h == size:
+        return np.asarray(image, dtype=np.uint8)
+
+    # 先等比缩放到 256 内再白边居中补方，与蒸馏训练预处理一致且避免极端细长图分配超大中间图。
+    canvas = Image.new("RGB", (size, size), (255, 255, 255))
+    pad_left = (size - scaled_w) // 2
+    pad_top = (size - scaled_h) // 2
+    canvas.paste(image, (pad_left, pad_top))
+    return np.asarray(canvas, dtype=np.uint8)

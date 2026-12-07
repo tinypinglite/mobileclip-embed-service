@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 MODEL_PATH = Path("/opt/mobileclip")
-EMBEDDING_SPACE_ID = "mobileclip2-s0-v1"
+EMBEDDING_SPACE_ID = "mobileclip2-s0-joytag768-v1"
 DEFAULT_CPU_CONCURRENCY = 1
 DEFAULT_CPU_INFERENCE_THREADS = 1
 DEFAULT_IDLE_UNLOAD_SECONDS = 300

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 
-EXPECTED_DIM = 512
+EXPECTED_DIM = 768
 
 
 def parse_args() -> argparse.Namespace:

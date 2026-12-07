@@ -30,7 +30,7 @@ def _make_settings(
 def _fake_worker_main(settings: Settings, conn: Connection) -> None:
     del settings
     pid = float(os.getpid())
-    conn.send(("ready", {"backend_name": "fake_cpu", "dimension": 512}))
+    conn.send(("ready", {"backend_name": "fake_cpu", "dimension": 768}))
     try:
         while True:
             try:
@@ -92,7 +92,7 @@ def test_worker_unloads_after_startup_probe_and_after_idle_timeout() -> None:
     try:
         backend_name, dimension = worker.startup_probe()
         assert backend_name == "fake_cpu"
-        assert dimension == 512
+        assert dimension == 768
         assert not worker.is_running
 
         pixel = np.zeros((1, 3, 256, 256), dtype=np.float32)
@@ -121,7 +121,7 @@ def test_worker_stays_resident_when_idle_unload_is_disabled() -> None:
     try:
         backend_name, dimension = worker.startup_probe()
         assert backend_name == "fake_cpu"
-        assert dimension == 512
+        assert dimension == 768
         assert worker.is_running
 
         pixel = np.zeros((1, 3, 256, 256), dtype=np.float32)

@@ -10,9 +10,9 @@ from typing import Protocol
 
 import numpy as np
 
-from .jpeg import JPEGDecodeError, decode_jpeg_rgb_center_crop
+from .jpeg import JPEGDecodeError, decode_jpeg_rgb_pad_square
 from .settings import Settings
-from .webp import WebPDecodeError, decode_webp_rgb_center_crop
+from .webp import WebPDecodeError, decode_webp_rgb_pad_square
 from .worker import InferenceWorker
 
 
@@ -229,21 +229,19 @@ class EmbeddingService:
 def _decode_image(payload: bytes, max_pixels: int) -> np.ndarray:
     if len(payload) >= 12 and payload[:4] == b"RIFF" and payload[8:12] == b"WEBP":
         try:
-            return decode_webp_rgb_center_crop(
+            return decode_webp_rgb_pad_square(
                 payload,
                 max_pixels=max_pixels,
-                width=MODEL_IMAGE_SIZE,
-                height=MODEL_IMAGE_SIZE,
+                size=MODEL_IMAGE_SIZE,
             )
         except WebPDecodeError as error:
             raise InputError(str(error)) from error
     if len(payload) >= 2 and payload[:2] == b"\xff\xd8":
         try:
-            return decode_jpeg_rgb_center_crop(
+            return decode_jpeg_rgb_pad_square(
                 payload,
                 max_pixels=max_pixels,
-                width=MODEL_IMAGE_SIZE,
-                height=MODEL_IMAGE_SIZE,
+                size=MODEL_IMAGE_SIZE,
             )
         except JPEGDecodeError as error:
             raise InputError(str(error)) from error

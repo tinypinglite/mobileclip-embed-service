@@ -1,7 +1,7 @@
 [project]
 name = "mobileclip-embed-service"
-version = "0.1.0"
-description = "A lightweight PyTorch-free HTTP embedding service for Apple MobileCLIP2-S0."
+version = "0.2.0"
+description = "A lightweight PyTorch-free HTTP embedding service for JoyTag-distilled Apple MobileCLIP2-S0."
 readme = "README.md"
 license = "PolyForm-Noncommercial-1.0.0"
 requires-python = ">=3.11,<3.13"
